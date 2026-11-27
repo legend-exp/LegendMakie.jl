@@ -184,6 +184,33 @@ end
             @test lplot((; noise, flattops, ref, superpulse, n_pre, n_post); ff = 4) isa Makie.Figure
         end
 
+        @testset "SiPM template recipes" begin
+            n, n_pretrigger, dt = 300, 50, 16.0u"ns"
+            pulse = [i <= n_pretrigger ? 0.0 : exp(-(i - n_pretrigger - 1) / 40) for i in 1:n]
+            trig_amp = 20 .+ 5 .* randn(200)
+            pulses = pulse .* trig_amp' .+ 0.3 .* randn(n, 200)
+            @test lplot((; pulses, n_pretrigger, dt); title = "Test") isa Makie.Figure
+            @test lplot((; pulses, n_pretrigger, dt); ylims = (-5, 40), nbins = 50) isa Makie.Figure
+            @test lplot((; pulses, trig_amp, peak = 1.0, pulse, n_pretrigger, dt); title = "Test") isa Makie.Figure
+            @test lplot((; pulses, trig_amp, peak = 1.0, pulse, n_pretrigger, dt); legend_position = :none) isa Makie.Figure
+            @test lplot((traces = 0.3 .* randn(400, 50), dt = dt); title = "Test") isa Makie.Figure
+            tail_fit_window = [2.0u"µs", 3.0u"µs"]
+            @test lplot((; pulse, tail_tau = 640.0u"ns", tail_level = pulse[end], tail_fit_window, n_pretrigger, dt); title = "Test") isa Makie.Figure
+            @test lplot((; pulse, tail_tau = 0.0u"ns", tail_level = 0.0, tail_fit_window, n_pretrigger, dt); legend_position = :none) isa Makie.Figure
+            target = [exp(-(i - n_pretrigger - 1)^2 / 8) for i in 1:n]
+            target ./= sum(target)
+            response = target .+ 1e-4 .* randn(n)
+            λ = exp10.(range(-6, 0, length = 13))
+            scan = (λ = λ, tail_deviation = 1e-3 .* sqrt.(λ ./ 1e-6), tail_sum = 2e-3 .* sqrt.(λ ./ 1e-6), noise_out = 1 ./ sqrt.(λ))
+            @test lplot((; template = pulse, target, response, tail = 10:60, scan, lambda = λ[5], tail_max = 0.01, n_pretrigger, dt);
+                figsize = (600, 800), title = "Test") isa Makie.Figure
+            k = 0:(n ÷ 2)
+            spectrum = (freq = k ./ (n * dt), template = 1 ./ (1 .+ k .^ 2), target = exp.(-k .^ 2 ./ 2000), noise = fill(1e-3, length(k)),
+                gain = sqrt.(exp.(-k .^ 2 ./ 2000) .* (1 .+ k .^ 2)) ./ (1 .+ 1e-5 .* k .^ 2))
+            @test lplot(merge(spectrum, (lambda = λ[5],)); figsize = (600, 600), title = "Test") isa Makie.Figure
+            @test lplot((coeffs = randn(101), n_samples = 101, dt = dt); zoom = 0.4u"µs", title = "Test") isa Makie.Figure
+        end
+
         @testset "Energy calibration" begin
             # a fixed spectrum: some random ones make the peak fits fail
             Random.seed!(1234)

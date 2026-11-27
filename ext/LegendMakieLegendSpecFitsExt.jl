@@ -1382,6 +1382,7 @@ module LegendMakieLegendSpecFitsExt
     end
 
     include("recipes/dplms.jl")
+    include("recipes/sipm_template.jl")
 
     # Builds figures on synthetic fit reports so that the recipes above are compiled at
     # package precompilation. Nothing is rendered: a Makie backend is not a dependency.
